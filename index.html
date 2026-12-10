@@ -670,9 +670,10 @@ const BYID = new Map(ITEMS.map(x=>[x.id,x]));
 const PHRASE_DAYS = 30, TOTAL_DAYS = 40;
 /* 녹음 파일이 준비되면 여기에 경로를 돌려주면 된다(예: "audio/"+id+".mp3"). 없으면 기기 음성으로 읽는다. */
 const AUDIO = {};
-/* 힉스필드로 만든 원어민 음성: audio/f/<문장번호>.mp3 (여성). 준비된 번호만 적는다. */
-const AUDIO_READY_F = [[1,10]];
-for(const [a,b] of AUDIO_READY_F)for(let i=a;i<=b;i++)AUDIO[i]="audio/f/"+i+".mp3";
+/* 힉스필드로 만든 원어민 남성 음성(Satoshi): audio/m/<문장번호>.mp3, 회화는 audio/m/d<일차>-<줄>.mp3.
+   회화 상대 대사는 같은 목소리를 조금 낮춰 구분한다. 파일이 없으면 기기 음성으로 대신 읽는다. */
+for(let i=1;i<=300;i++)AUDIO[i]="audio/m/"+i+".mp3";
+for(const d in DIALOGS)DIALOGS[d].forEach((l,i)=>{AUDIO["d"+d+"-"+(i+1)]="audio/m/d"+d+"-"+(i+1)+".mp3"});
 
 /* ---------- 저장 ---------- */
 const KEY="jp30.v1";
@@ -744,8 +745,10 @@ let jaVoice=null, altVoice=null, ttsCap=null;
 function pickVoice(){
   if(!("speechSynthesis" in window))return;
   const vs=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));
-  jaVoice=vs.find(v=>/Kyoko|O-ren|Google/i.test(v.name))||vs[0]||null;
-  altVoice=vs.find(v=>v!==jaVoice&&/Otoya|Hattori|male/i.test(v.name))||vs.find(v=>v!==jaVoice)||null;
+  /* 남성 목소리를 먼저 고른다(아이폰: Otoya, Hattori) */
+  const male=vs.filter(v=>/Otoya|Hattori|Ichiro|Keita|male/i.test(v.name));
+  jaVoice=male[0]||vs[0]||null;
+  altVoice=male[1]||null;
 }
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function spokenText(it){return it.jp.replace(/ \/ /g,"、")}
@@ -755,7 +758,12 @@ function play(it,slow,alt){
   return new Promise(res=>{
     const rate=slow?0.65:S.rate;
     if(AUDIO[it.id]){
-      try{if(audioEl)audioEl.pause();audioEl=new Audio(AUDIO[it.id]);audioEl.playbackRate=slow?0.75:1;audioEl.onended=res;audioEl.onerror=res;audioEl.play().catch(()=>res());return}catch(e){}
+      try{
+        if(audioEl)audioEl.pause();
+        audioEl=new Audio(AUDIO[it.id]);audioEl.playbackRate=slow?0.75:1;audioEl.onended=res;
+        audioEl.onerror=()=>{delete AUDIO[it.id];play(it,slow,alt).then(res)};
+        audioEl.play().catch(()=>res());return;
+      }catch(e){}
     }
     if("speechSynthesis" in window && (jaVoice||!ttsCap)){
       try{
@@ -763,7 +771,7 @@ function play(it,slow,alt){
         const u=new SpeechSynthesisUtterance(spokenText(it));
         u.lang="ja-JP";
         const v=alt&&altVoice?altVoice:jaVoice;if(v)u.voice=v;
-        if(alt&&!altVoice)u.pitch=0.7;
+        if(alt&&!altVoice)u.pitch=0.8;
         u.rate=rate;u.onend=res;u.onerror=res;
         speechSynthesis.speak(u);return;
       }catch(e){}
