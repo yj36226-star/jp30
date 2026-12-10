@@ -189,6 +189,10 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .panel.focus{border:2px solid var(--accent)}
 .chunks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .chat{display:flex;flex-direction:column;gap:8px}
+.scene{position:relative;margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#f6f7f4}
+.scene img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.scene.sm img{aspect-ratio:auto;height:96px}
+.scene figcaption{position:absolute;right:6px;bottom:6px;font-size:11px;line-height:1.4;background:rgba(255,255,255,.88);color:#24211d;padding:2px 8px;border-radius:99px}
 .bub{max-width:86%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .bub.a{align-self:flex-start;border-bottom-left-radius:4px}
 .bub.b{align-self:flex-end;border-bottom-right-radius:4px;border-color:var(--accent)}
@@ -863,7 +867,7 @@ function ticket(){
       <div class="meta">외운 문장 <span class="mono">${learned} / ${ITEMS.length}</span> · 연속 <span class="mono">${streak()}</span>일</div>
       <div class="bar" aria-hidden="true"><i style="width:${(learned/ITEMS.length*100).toFixed(1)}%"></i></div>
     </div>
-    <div class="stub"><span class="lbl">오늘</span><span class="num">${curDay()}</span><span class="lbl">/ 30일</span></div>
+    <div class="stub"><span class="lbl">오늘</span><span class="num">${curDay()}</span><span class="lbl">/ ${TOTAL_DAYS}일</span></div>
     <button class="gear" id="openSettings" aria-label="설정">설정</button>
   </div>`;
 }
@@ -912,6 +916,7 @@ function viewToday(){
     const runs=dialogRuns(d),lines=dialogItems(d),mine=lines.filter(x=>x.who==="B").length;
     html+=`<section class="panel${!due&&!done?" focus":""}">
       <div class="steprow"><span class="step">${n++}</span><h2>오늘의 회화 · ${esc(DAYS[d-1].replace("회화: ",""))}</h2></div>
+      ${scene(d)}
       <span class="eyebrow">DAY ${d} · 외운 문장으로 대화하기</span>
       <p class="meta">대화 ${lines.length}줄 중 내 대사가 ${mine}줄이에요. 상대 말을 듣고, 내 차례에 뜻만 보고 일본어로 말해요. 내 대사를 전부 통과하는 역할극을 ${DIALOG_PASSES}번 해야 완료예요. 지금 <span class="mono">${Math.min(runs,DIALOG_PASSES)} / ${DIALOG_PASSES}</span></p>
       <div class="stack">
@@ -922,6 +927,7 @@ function viewToday(){
   }else{
   html+=`<section class="panel${!due&&!done?" focus":""}">
     <div class="steprow"><span class="step">${n++}</span><h2>오늘의 10문장 · ${esc(DAYS[d-1])}</h2></div>
+    ${scene(d)}
     <span class="eyebrow">DAY ${String(d).padStart(2,"0")}</span>
     <p class="rule">출국 전에 귀와 입으로 외우고, 일본에 도착하면 한국어와 영어는 쓰지 않아요.</p>
     <p class="meta">문장마다 맞게 10번 말하고 말하기 시험까지 통과해야 완료예요. 오늘 완료 <span class="mono">${dayComplete(d)} / 10</span></p>
@@ -1102,10 +1108,10 @@ function renderSession(){
     if(ses.mode==="dialog"&&!ses.counted){ses.counted=true;ses.allOk=ses.items.every((x,i)=>x.who==="A"||ses.res[i]);if(ses.allOk){S.dialog=S.dialog||{};S.dialog[ses.day]=(S.dialog[ses.day]||0)+1;save()}}
     body.innerHTML=summaryHtml();bindSummary();return;
   }
-  if(ses.mode==="learn")body.innerHTML=learnHtml();
+  if(ses.mode==="learn")body.innerHTML=(ses.i===0?scene(cur().day,true):"")+learnHtml();
   if(ses.mode==="test")body.innerHTML=testHtml();
   if(ses.mode==="quiz")body.innerHTML=quizHtml();
-  if(ses.mode==="dialog")body.innerHTML=dialogHtml();
+  if(ses.mode==="dialog")body.innerHTML=(ses.i===0?scene(ses.day,true):"")+dialogHtml();
   bindSession();
   if(ses.mode==="dialog"&&isPartner()&&ses.playedFor!==ses.i){ses.playedFor=ses.i;ses.res[ses.i]=true;setTimeout(()=>ses&&play(cur(),false,true),250)}
   if(ses.state==="ask"&&(ses.mode==="learn"||ses.mode==="quiz")&&ses.playedFor!==ses.i){ses.playedFor=ses.i;setTimeout(()=>ses&&play(cur()),250)}
@@ -1170,6 +1176,8 @@ function testHtml(){
   }
   return html;
 }
+/* 힉스필드로 만든 장면 그림(사람·글자 없음). img/d<일차>.jpg, 없으면 숨긴다. */
+function scene(d,small){return `<figure class="scene${small?" sm":""}"><img src="img/d${d}.jpg" alt="" loading="lazy" onerror="this.parentNode.remove()"><figcaption>AI로 만든 가상 이미지</figcaption></figure>`}
 function bubble(x){return `<div class="bub ${x.who==="A"?"a":"b"}"><span class="who">${x.who==="A"?"상대":"나"}</span><span class="jp">${esc(x.jp)}</span><span class="pron">${esc(x.pron)}</span><span class="note">${esc(x.mean)}</span></div>`}
 function dialogHtml(){
   const it=cur(),prev=ses.items.slice(Math.max(0,ses.i-2),ses.i).map(bubble).join("");
