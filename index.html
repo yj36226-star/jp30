@@ -670,6 +670,9 @@ const BYID = new Map(ITEMS.map(x=>[x.id,x]));
 const PHRASE_DAYS = 30, TOTAL_DAYS = 40;
 /* 녹음 파일이 준비되면 여기에 경로를 돌려주면 된다(예: "audio/"+id+".mp3"). 없으면 기기 음성으로 읽는다. */
 const AUDIO = {};
+/* 힉스필드로 만든 원어민 음성: audio/f/<문장번호>.mp3 (여성). 준비된 번호만 적는다. */
+const AUDIO_READY_F = [[1,10]];
+for(const [a,b] of AUDIO_READY_F)for(let i=a;i<=b;i++)AUDIO[i]="audio/f/"+i+".mp3";
 
 /* ---------- 저장 ---------- */
 const KEY="jp30.v1";
