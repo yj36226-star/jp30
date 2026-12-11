@@ -679,9 +679,9 @@ function parseYmd(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-
 function addDays(s,n){const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)}
 function diffDays(a,b){return Math.round((parseYmd(b)-parseYmd(a))/86400000)}
 let S;
-function defaults(){return {start:today(),trip:"2027-01-10",rate:0.9,items:{},log:{},weekly:{},final:{},dialog:{},lastClosed:0}}
+function defaults(){return {start:today(),trip:"2027-01-20",rate:0.9,items:{},log:{},weekly:{},final:{},dialog:{},lastClosed:0}}
 function load(){
-  try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);return Object.assign(defaults(),s)}}catch(e){}
+  try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);if(s.trip==="2027-01-10")s.trip="2027-01-20";return Object.assign(defaults(),s)}}catch(e){}
   return defaults();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
